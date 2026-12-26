@@ -16,8 +16,8 @@ G = ["#39d353", "#26a641", "#006d32", "#0e4429"]
 
 QUERY = """query($u:String!){user(login:$u){
 name avatarUrl location websiteUrl
-pinnedItems(first:3,types:REPOSITORY){nodes{... on Repository{name description url stargazerCount primaryLanguage{name}}}}
-top:repositories(first:3,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:STARGAZERS,direction:DESC}){nodes{name description url stargazerCount primaryLanguage{name}}}
+pinnedItems(first:4,types:REPOSITORY){nodes{... on Repository{name description url stargazerCount primaryLanguage{name}}}}
+top:repositories(first:4,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:STARGAZERS,direction:DESC}){nodes{name description url stargazerCount primaryLanguage{name}}}
 contributionsCollection{totalCommitContributions totalPullRequestContributions totalIssueContributions
 contributionCalendar{totalContributions weeks{contributionDays{contributionCount weekday date}}}}
 repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){totalCount
@@ -29,7 +29,7 @@ def fetch():
         return dict(total=363, streak=6, current=6, name="Josiah Smejkal", avatar=None, location="Tamil Nadu, India", site="",
             weeks=[{"contributionDays":[{"contributionCount":(w*7+i*5)%11//8*(w%5),"weekday":i,"date":str(datetime.date(2025,12,21)+datetime.timedelta(w*7+i))} for i in range(7)]} for w in range(53)],
             repos=[dict(name=n,description=t,url=f"https://github.com/{USER}/{n}",stargazerCount=k,primaryLanguage={"name":l}) for n,t,k,l in
-              [("Cardgame.com","",1,"HTML"),("Gemas","Free games",0,"JavaScript"),("ecommerce_project","tryloop project ecommerce website",1,"TypeScript")]], stats=[40,1,0,7,26], langs=[("TypeScript",57),("HTML",24),("CSS",11),("JavaScript",8)])
+              [("Cardgame.com","",1,"HTML"),("Gemas","Free games",0,"JavaScript"),("ecommerce_project","tryloop project ecommerce website",1,"TypeScript"),("sample-repo","Sample fourth project",0,"Python")]], stats=[40,1,0,7,26], langs=[("TypeScript",57),("HTML",24),("CSS",11),("JavaScript",8)])
     req = urllib.request.Request("https://api.github.com/graphql",
         json.dumps({"query":QUERY,"variables":{"u":USER}}).encode(), {"Authorization":f"bearer {token}"})
     u = json.load(urllib.request.urlopen(req, timeout=30))["data"]["user"]
@@ -144,48 +144,72 @@ for i,ch in enumerate(name):
 b += text(240,45,f"~/{USER} $ whoami","#8b9e90") + typing(240,145) + text(240,175,d["location"],"#8b9e90") + text(240,200,"@"+USER,G[1])
 card("header.svg",880,232,"","",b)
 
-# tech stack
-b = ""
-for i,t in enumerate(TECH[:8]):
-    x = 20 + i*105
-    b += f'<g class="f" style="animation-delay:{i*.15}s"><rect x="{x}" y="52" width="95" height="34" rx="5" fill="{G[3]}" stroke="{G[1]}"/>{text(x+47,74,t,extra='text-anchor="middle"')}</g>'
-card("tech.svg",880,105,"Tech stack","",b)
+# tech stack: endless scrolling strip
+chips = "".join(f'<rect x="{i*130}" y="52" width="118" height="34" rx="5" fill="{G[3]}" stroke="{G[1]}"/>{text(i*130+59,74,t,extra='text-anchor="middle"')}' for i,t in enumerate(TECH*2))
+loop = len(TECH)*130
+card("tech.svg",880,105,"Tech stack","",f'<clipPath id="strip"><rect x="20" y="45" width="840" height="50"/></clipPath><g clip-path="url(#strip)"><g>{chips}<animateTransform attributeName="transform" type="translate" from="0 0" to="{-loop} 0" dur="{len(TECH)*3}s" repeatCount="indefinite"/></g></g>')
 
 # contributions
-b, last = "", ""
+b, last, food = "", "", {}
 for w,week in enumerate(d["weeks"][-53:]):
     month = datetime.date.fromisoformat(week["contributionDays"][0]["date"]).strftime("%b")
     if month != last and w < 51:
-        if w or not last: b += text(24+w*12,52,month if w else "","#8b9e90",10)
+        if w: b += text(50+w*12,52,month,"#8b9e90",10)
         last = month
-for w,week in enumerate(d["weeks"][-53:]):
     for x in week["contributionDays"]:
         n, wd = x["contributionCount"], x["weekday"]
-        b += sq(24+w*12, 60+wd*12, "#152019", w*.02, 10)
-        if n:
-            t = (w*7 + (wd if w%2==0 else 6-wd)) / 371 * .9
-            b += (f'<rect x="{24+w*12}" y="{60+wd*12}" width="10" height="10" rx="2" fill="{G[max(0,3-(n-1)//2)]}">'
-                  f'<animate attributeName="opacity" dur="30s" repeatCount="indefinite" calcMode="discrete" values="1;0;1" keyTimes="0;{t:.4f};.98"/></rect>')
-path = "M" + " L".join(f"{24+w*12},{y} {24+w*12},{132 if y==60 else 60}" for w,y in ((w,60 if w%2==0 else 132) for w in range(53)))
-for i in range(14):
-    lag = i*30*.9/371
-    grow = f'<animate attributeName="opacity" dur="30s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;{max(.001,lag/30, (i-3)/14*.8):.3f};.97"/>' 
-    b += (f'<rect width="10" height="10" rx="3" fill="{"#e3b341" if i==0 else "#d29922"}" opacity="0">{grow}'
-          f'<animateMotion dur="30s" repeatCount="indefinite" begin="{lag:.3f}s" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.9;1" path="{path}"/></rect>')
+        b += sq(50+w*12, 60+wd*12, "#152019", w*.02, 10)
+        if n: food[(w,wd)] = G[max(0,3-(n-1)//2)]
+# hunt: always go to the nearest green square, one cell at a time
+pos, route, eaten, left = (0,3), [(0,3)], {}, set(food)
+while left:
+    goal = min(left, key=lambda c:(abs(c[0]-pos[0])+abs(c[1]-pos[1]), c))
+    while pos != goal:
+        w, wd = pos
+        pos = (w+(1 if goal[0]>w else -1), wd) if w != goal[0] else (w, wd+(1 if goal[1]>wd else -1))
+        route.append(pos)
+        if pos in left: eaten[pos] = len(route)-1; left.remove(pos)
+    if pos in left: eaten[pos] = len(route)-1; left.remove(pos)
+steps = max(1, len(route)-1)
+dur = max(8, steps*.09)
+for (w,wd),col in food.items():
+    t = min(.94, eaten[(w,wd)]/steps*.95)
+    b += (f'<rect x="{50+w*12}" y="{60+wd*12}" width="10" height="10" rx="2" fill="{col}">'
+          f'<animate attributeName="opacity" dur="{dur:.2f}s" repeatCount="indefinite" calcMode="discrete" values="1;0;1" keyTimes="0;{t:.4f};.98"/></rect>')
+path = "M" + " L".join(f"{50+w*12},{60+wd*12}" for w,wd in route)
+for i in reversed(range(12)):
+    lag = i*dur*.95/steps
+    on = max(.001, (i-3)/12*.7)
+    b += (f'<rect width="10" height="10" rx="{5 if i==0 else 3}" fill="{"#ffd866" if i==0 else "#d29922"}" fill-opacity="{1-i*.05:.2f}" opacity="0">'
+          f'<animate attributeName="opacity" dur="{dur:.2f}s" begin="{lag:.3f}s" repeatCount="indefinite" calcMode="discrete" values="0;1;0" keyTimes="0;{on:.3f};.98"/>'
+          f'<animateMotion dur="{dur:.2f}s" begin="{lag:.3f}s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;.95;1" path="{path}"/></rect>')
 for i,(label,v) in enumerate([("Total contributions",d["total"]),("Current streak",f'{d["current"]} days'),("Longest streak",f'{d["streak"]} days')]):
-    b += text(690,55+i*40,label,"#8b9e90",11) + text(690,74+i*40,v,size=18)
-card("contributions.svg",880,170,"Contributions","last 12 months",b)
+    b += text(705,55+i*40,label,"#8b9e90",11) + text(705,74+i*40,v,size=18)
+for wd,name_ in ((1,"Mon"),(3,"Wed"),(5,"Fri")):
+    b += text(20,69+wd*12,name_,"#8b9e90",10)
+b += text(560,162,"Less","#8b9e90",10) + "".join(f'<rect x="{590+i*13}" y="153" width="10" height="10" rx="2" fill="{c}"/>' for i,c in enumerate(["#152019"]+G[::-1])) + text(658,162,"More","#8b9e90",10)
+flat = [x for wk in d["weeks"] for x in wk["contributionDays"]]
+run, best = [], []
+for x in flat:
+    run = run + [x["date"]] if x["contributionCount"] else []
+    if len(run) > len(best): best = run
+if best:
+    fmt = lambda t: datetime.date.fromisoformat(t).strftime("%b %d")
+    b += text(20,162,f"Longest streak: {fmt(best[0])} to {fmt(best[-1])}","#8b9e90",10)
+card("contributions.svg",880,175,"Contributions","last 12 months",b)
+
+card("projects.svg",880,60,"Projects","click a card to open it","".join(sq(540+i*13,24,G[3-i//6],i*.05,10) for i in range(24)))
 
 links = []
-for i,r in enumerate(d["repos"][:3]):
-    lines = textwrap.wrap(r["description"] or "No description yet", 34, max_lines=2, placeholder="…")
+for i,r in enumerate(d["repos"][:4]):
+    lines = textwrap.wrap(r["description"] or "No description yet", 52, max_lines=2, placeholder="…")
     lang = (r["primaryLanguage"] or {}).get("name","")
     dot = {"Python":"#3572A5","TypeScript":"#3178c6","JavaScript":"#f1e05a","HTML":"#e34c26","CSS":"#663399","Dart":"#00B4AB"}.get(lang,"#8b9e90")
-    glow = ''.join(f'<rect x="1.5" y="1.5" width="287" height="137" rx="10" fill="none" stroke="{G[0]}" stroke-width="{sw}" opacity="{o}"/>' for sw,o in ((7,.08),(3,.2),(1,.8)))
-    body = glow + "".join(text(20,64+j*18,l,size=12) for j,l in enumerate(lines))
-    body += f'<circle cx="25" cy="116" r="5" fill="{dot}"/>' + text(36,120,lang,size=11) + text(245,120,f'★ {r["stargazerCount"]}',"#8b9e90",11)
-    card(f"project{i}.svg",290,140,r["name"][:24],"",body)
-    links.append(f'<a href="{r["url"]}"><img src="./project{i}.svg" width="32%" alt="{escape(r["name"])}"></a>')
+    glow = ''.join(f'<rect x="1.5" y="1.5" width="427" height="137" rx="10" fill="none" stroke="{G[0]}" stroke-width="{sw}" opacity="{o}"/>' for sw,o in ((7,.08),(3,.2),(1,.8)))
+    body = glow + text(20,48,r["url"].replace("https://","")[:56],"#8b9e90",10) + "".join(text(20,64+j*18,l,size=12) for j,l in enumerate(lines))
+    body += f'<circle cx="25" cy="116" r="5" fill="{dot}"/>' + text(36,120,lang,size=11) + text(380,120,f'★ {r["stargazerCount"]}',"#8b9e90",11)
+    card(f"project{i}.svg",430,140,r["name"][:34],"",body)
+    links.append(f'<a href="{r["url"]}"><img src="./project{i}.svg" width="49%" alt="{escape(r["name"])}"></a>')
 
 buttons = [("GitHub",f"https://github.com/{USER}")] + [(k,v) for k,v in SOCIAL.items() if v]
 btn = []
@@ -198,4 +222,4 @@ open("footer.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="88
 
 img = lambda f: f'<img src="./{f}.svg" width="100%" alt="{f}">'
 half = '<img src="./stats.svg" width="49%" alt="Stats"> <img src="./languages.svg" width="49%" alt="Languages">'
-open("README.md","w").write("\n\n".join(f'<p align="center">{x}</p>' for x in ['<img src="./header.svg" width="100%" alt="header">',img("about"),img("tech"),half,img("contributions")," ".join(links)," ".join(btn),img("footer")]))
+open("README.md","w").write("\n\n".join(f'<p align="center">{x}</p>' for x in ['<img src="./header.svg" width="100%" alt="header">',img("about"),img("tech"),half,img("contributions"),img("projects")," ".join(links)," ".join(btn),img("footer")]))
