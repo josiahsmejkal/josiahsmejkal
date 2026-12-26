@@ -67,7 +67,7 @@ def sq(x,y,fill,delay,size=11):
 
 def card(name,w,h,title,sub,body):
     css = ("text{font-family:ui-monospace,Menlo,Consolas,monospace}"
-           ".p,.f{opacity:0;animation:in .5s forwards}@keyframes in{to{opacity:1}}"
+           ".p,.f{opacity:0;animation:in 9s infinite both}@keyframes in{0%{opacity:0}8%,92%{opacity:1}100%{opacity:.15}}"
            "@media(prefers-reduced-motion:reduce){.p,.f{opacity:1;animation:none}}")
     head = "".join(f'<rect x="{20+i%3*7}" y="{19+i//3*7}" width="6" height="6" fill="{G[(i*2)%4]}"/>' for i in range(6)) if title else ""
     open(name,"w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><style>{css}</style>'
@@ -152,10 +152,17 @@ b += text(720,128,"Less","#8b9e90",10) + "".join(f'<rect x="{750+i*11}" y="120" 
 b += text(240,45,f"~/{USER} $ whoami","#8b9e90") + typing(240,145) + text(240,175,d["location"],"#8b9e90") + text(240,200,"@"+USER,G[1])
 card("header.svg",880,232,"","",b)
 
-# tech stack: endless scrolling strip
-chips = "".join(f'<rect x="{i*130}" y="52" width="118" height="34" rx="5" fill="{G[3]}" stroke="{G[1]}"/>{text(i*130+59,74,t,extra='text-anchor="middle"')}' for i,t in enumerate(TECH*2))
-loop = len(TECH)*130
-card("tech.svg",880,105,"Tech stack","",f'<clipPath id="strip"><rect x="20" y="45" width="840" height="50"/></clipPath><g clip-path="url(#strip)"><g>{chips}<animateTransform attributeName="transform" type="translate" from="0 0" to="{-loop} 0" dur="{len(TECH)*3}s" repeatCount="indefinite"/></g></g>')
+# tech stack: two rows scrolling in opposite directions
+DOTS = {"Python":"#4b8bbe","TypeScript":"#3178c6","PyTorch":"#ee4c2c","Flutter":"#54c5f8","HTML":"#e34c26","CSS":"#8a5cf6","Linux":"#e3b341","Git":"#f05033"}
+def row(items, y, left, rid):
+    W = 190
+    items = items * (1 + 880 // (len(items)*W or 1))
+    loop = len(items)*W
+    chips = "".join(f'<rect x="{i*W}" y="{y}" width="176" height="44" rx="22" fill="#111d15" stroke="{G[1]}"/><circle cx="{i*W+30}" cy="{y+22}" r="6" fill="{DOTS.get(t,G[0])}"/>{text(i*W+48,y+27,t,size=15)}' for i,t in enumerate(items*2))
+    a, z = (0,-loop) if left else (-loop,0)
+    return f'<clipPath id="{rid}"><rect x="20" y="{y-2}" width="840" height="48"/></clipPath><g clip-path="url(#{rid})"><g>{chips}<animateTransform attributeName="transform" type="translate" from="{a} 0" to="{z} 0" dur="{loop//45}s" repeatCount="indefinite"/></g></g>'
+half = (len(TECH)+1)//2
+card("tech.svg",880,170,"Tech stack","tools I build with",row(TECH[:half],52,True,"r1")+row(TECH[half:] or TECH,108,False,"r2"))
 
 # contributions
 b, last, food = "", "", {}
@@ -214,7 +221,7 @@ for i,r in enumerate(d["repos"][:4]):
     lang = (r["primaryLanguage"] or {}).get("name","")
     dot = {"Python":"#3572A5","TypeScript":"#3178c6","JavaScript":"#f1e05a","HTML":"#e34c26","CSS":"#663399","Dart":"#00B4AB"}.get(lang,"#8b9e90")
     glow = ''.join(f'<rect x="1.5" y="1.5" width="427" height="137" rx="10" fill="none" stroke="{G[0]}" stroke-width="{sw}" opacity="{o}"/>' for sw,o in ((7,.08),(3,.2),(1,.8)))
-    body = glow + text(20,48,r["url"].replace("https://","")[:56],"#8b9e90",10) + "".join(text(20,64+j*18,l,size=12) for j,l in enumerate(lines))
+    body = '<g>' + glow + '<animate attributeName="opacity" values="1;.35;1" dur="3s" repeatCount="indefinite"/></g>' + text(20,48,r["url"].replace("https://","")[:56],"#8b9e90",10) + "".join(text(20,64+j*18,l,size=12) for j,l in enumerate(lines))
     body += f'<circle cx="25" cy="116" r="5" fill="{dot}"/>' + text(36,120,lang,size=11) + text(380,120,f'★ {r["stargazerCount"]}',"#8b9e90",11)
     card(f"project{i}.svg",430,140,r["name"][:34],"",body)
     links.append(f'<a href="{r["url"]}"><img src="./project{i}.svg" width="49%" alt="{escape(r["name"])}"></a>')
@@ -226,7 +233,7 @@ for label,url in buttons:
     btn.append(f'<a href="{escape(url if "://" in url or url.startswith("mailto:") else "https://"+url)}"><img src="./link-{label}.svg" width="19%" alt="{label}"></a>')
 
 b = text(20,32,"$ git push origin main",G[0]) + "".join(sq(20+i*14,48,G[max(0,3-i//15)],i*.03) for i in range(60)) + text(20,85,"Everything up-to-date",G[1])
-open("footer.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="105"><style>text{{font-family:monospace}}.p{{opacity:0;animation:in .5s forwards}}@keyframes in{{to{{opacity:1}}}}</style><rect width="880" height="105" rx="10" fill="#0b130d"/>{b}</svg>')
+open("footer.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="105"><style>text{{font-family:monospace}}.p{{opacity:0;animation:in 9s infinite both}}@keyframes in{{0%{{opacity:0}}8%,92%{{opacity:1}}100%{{opacity:.15}}}}</style><rect width="880" height="105" rx="10" fill="#0b130d"/>{b}</svg>')
 
 img = lambda f: f'<img src="./{f}.svg" width="100%" alt="{f}">'
 half = '<img src="./stats.svg" width="49%" alt="Stats"> <img src="./languages.svg" width="49%" alt="Languages">'
