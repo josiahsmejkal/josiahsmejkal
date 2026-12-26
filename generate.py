@@ -140,22 +140,28 @@ if src:
 else:
     px = None
 TONES = ["#07100a","#0e2b17","#0e4429","#006d32","#178a39","#26a641","#39d353","#aff5b4"]
-b = ""
+import random
+rnd = random.Random(3)
+T, tiles = 4, {}
 for y in range(N):
     v = [(px[x,y] if px else max(0,255-int(math.hypot(x-32,y-32)*7)))*8//256 for x in range(N)]
-    row, x = "", 0
-    while x < N:  # merge neighbours of the same tone to keep the file small
-        end = x
-        while end < N and v[end] == v[x]: end += 1
-        row += f'<rect x="{20+x*P}" y="{20+y*P}" width="{(end-x)*P}" height="{P}" fill="{TONES[v[x]]}"/>'
-        x = end
-    on = .02 + y/N*.3
-    b += (f'<g>{row}<animate attributeName="opacity" dur="9s" repeatCount="indefinite" '
-          f'values="0;0;1;1;0" keyTimes="0;{on:.3f};{on+.03:.3f};.95;1"/></g>')
-# pixel grid lines, then the moving scan line
+    for x in range(N):
+        tiles.setdefault((x//T, y//T), "")
+        tiles[(x//T, y//T)] += f'<rect x="{20+x*P}" y="{20+y*P}" width="{P}" height="{P}" fill="{TONES[v[x]]}"/>'
+b = ""
+for cells in tiles.values():  # blocks arrive in random order, hold, then scatter again
+    on = .02 + rnd.random()*.25
+    off = .9 + rnd.random()*.07
+    b += (f'<g>{cells}<animate attributeName="opacity" dur="10s" repeatCount="indefinite" '
+          f'values="0;0;1;1;0;0" keyTimes="0;{on:.3f};{on+.02:.3f};{off:.3f};{off+.02:.3f};1"/></g>')
 b += "".join(f'<path d="M{20+i*P} 20v{N*P}M20 {20+i*P}h{N*P}" stroke="#0b130d" stroke-width=".5"/>' for i in range(N+1))
-b += (f'<rect x="20" y="20" width="{N*P}" height="4" fill="#aff5b4" opacity=".7">'
-      f'<animate attributeName="y" dur="3s" repeatCount="indefinite" values="20;{20+N*P-4}"/></rect>')
+# soft diagonal light sweep once the picture is complete
+b += (f'<clipPath id="pic"><rect x="20" y="20" width="{N*P}" height="{N*P}"/></clipPath><g clip-path="url(#pic)">'
+      '<polygon points="-40,20 0,20 -60,212 -100,212" fill="#aff5b4" opacity=".25">'
+      '<animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;0 0;330 0;330 0" keyTimes="0;.4;.6;1"/></polygon></g>')
+# border light running around the photo
+b += (f'<rect x="15" y="15" width="{N*P+10}" height="{N*P+10}" rx="6" fill="none" stroke="#39d353" stroke-width="2" stroke-dasharray="120 688">'
+      '<animate attributeName="stroke-dashoffset" dur="4s" repeatCount="indefinite" from="808" to="0"/></rect>')
 
 # name drawn as a contribution graph (5x7 letters, one hex byte per column)
 BIG = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543".split()))
