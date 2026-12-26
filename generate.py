@@ -15,7 +15,7 @@ TECH = ["Python", "TypeScript", "PyTorch", "Flutter", "HTML", "CSS", "Linux", "G
 G = ["#39d353", "#26a641", "#006d32", "#0e4429"]
 
 QUERY = """query($u:String!){user(login:$u){
-name avatarUrl location websiteUrl
+name bio avatarUrl location websiteUrl
 recent:repositories(first:2,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{name pushedAt}}
 pinnedItems(first:4,types:REPOSITORY){nodes{... on Repository{name description url stargazerCount primaryLanguage{name}}}}
 top:repositories(first:4,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:STARGAZERS,direction:DESC}){nodes{name description url stargazerCount primaryLanguage{name}}}
@@ -27,7 +27,7 @@ nodes{stargazerCount primaryLanguage{name}}}}}"""
 def fetch():
     token = os.getenv("GITHUB_TOKEN")
     if "--sample" in sys.argv:
-        return dict(latest=("ecommerce_project","2026-12-26T09:00:00Z"), total=363, streak=6, current=6, name="Josiah Smejkal", avatar=None, location="Tamil Nadu, India", site="",
+        return dict(bio="", latest=("ecommerce_project","2026-12-26T09:00:00Z"), total=363, streak=6, current=6, name="Josiah Smejkal", avatar=None, location="Tamil Nadu, India", site="",
             weeks=[{"contributionDays":[{"contributionCount":(w*7+i*5)%11//8*(w%5),"weekday":i,"date":str(datetime.date(2025,12,21)+datetime.timedelta(w*7+i))} for i in range(7)]} for w in range(53)],
             repos=[dict(name=n,description=t,url=f"https://github.com/{USER}/{n}",stargazerCount=k,primaryLanguage={"name":l}) for n,t,k,l in
               [("Cardgame.com","",1,"HTML"),("Gemas","Free games",0,"JavaScript"),("ecommerce_project","tryloop project ecommerce website",1,"TypeScript"),("sample-repo","Sample fourth project",0,"Python")]], stats=[40,1,0,7,26], langs=[("TypeScript",57),("HTML",24),("CSS",11),("JavaScript",8)])
@@ -55,7 +55,7 @@ def fetch():
         if not x["contributionCount"]: break
         current += 1
     latest = next((n for n in u["recent"]["nodes"] if n["name"].lower() != USER.lower()), None)
-    return dict(latest=(latest["name"], latest["pushedAt"]) if latest else None, current=current, name=u["name"] or USER, avatar=u["avatarUrl"], location=u["location"] or "",
+    return dict(bio=" ".join((u["bio"] or "").split()), latest=(latest["name"], latest["pushedAt"]) if latest else None, current=current, name=u["name"] or USER, avatar=u["avatarUrl"], location=u["location"] or "",
         site=u["websiteUrl"] or "", weeks=c["contributionCalendar"]["weeks"],
         repos=u["pinnedItems"]["nodes"] or u["top"]["nodes"], total=c["contributionCalendar"]["totalContributions"], streak=best, langs=langs,
         stats=[c["totalCommitContributions"], c["totalPullRequestContributions"], c["totalIssueContributions"],
@@ -77,7 +77,7 @@ def card(name,w,h,title,sub,body):
         f'{text(52,31,title,size=15,extra="font-weight=\"bold\"")}{text(62+len(title)*9,31,sub,"#8b9e90",12)}{body}</svg>')
 
 d = fetch()
-rows = [("e4c13bf", BIO), ("5f3a826", "Writing " + ", ".join(k for k,_ in d["langs"][:3])),
+rows = [("e4c13bf", textwrap.shorten(d["bio"] or BIO, 68, placeholder="…")), ("5f3a826", "Writing " + ", ".join(k for k,_ in d["langs"][:3])),
         ("1124ab3", f'{d["total"]} contributions in the last year'), ("5765ef5", f'Longest streak: {d["streak"]} days')]
 if d["latest"]:
     repo, when = d["latest"]
@@ -128,18 +128,35 @@ def typing(x,y):
 
 # header: pixel avatar and dot-matrix name
 FONT = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "2bed 6bae 3923 6b6e 79a7 79a4 396b 5bed 7497 126a 5bad 4927 5f6d 6b6d 2b6a 6ba4 2b73 6bad 388e 7492 5b6f 5b6a 5bfd 5aad 5a92 72a7".split()))
-b = ""
-if d["avatar"]:
+# photo: 64x64 green pixel art, drawn row by row with a scan line, on a loop
+N, P = 64, 3
+src = os.getenv("AVATAR_FILE") or d["avatar"]
+if src:
     import io
-    from PIL import Image
-    im = Image.open(io.BytesIO(urllib.request.urlopen(d["avatar"],timeout=30).read())).convert("L").resize((24,24))
-    px = im.load()
+    from PIL import Image, ImageOps
+    raw = urllib.request.urlopen(src, timeout=30).read() if src.startswith("http") else open(src, "rb").read()
+    im = Image.open(io.BytesIO(raw)).convert("L")
+    px = ImageOps.autocontrast(im, cutoff=1).resize((N,N), Image.LANCZOS).load()
 else:
     px = None
-for y in range(24):
-    for x in range(24):
-        v = px[x,y] if px else 255-int(math.hypot(x-12,y-12)*18)
-        b += sq(20+x*8, 20+y*8, (G[::-1]+[G[0]])[max(0,min(3,v//64))], (x+y)*.02, 7)
+TONES = ["#07100a","#0e2b17","#0e4429","#006d32","#178a39","#26a641","#39d353","#aff5b4"]
+b = ""
+for y in range(N):
+    v = [(px[x,y] if px else max(0,255-int(math.hypot(x-32,y-32)*7)))*8//256 for x in range(N)]
+    row, x = "", 0
+    while x < N:  # merge neighbours of the same tone to keep the file small
+        end = x
+        while end < N and v[end] == v[x]: end += 1
+        row += f'<rect x="{20+x*P}" y="{20+y*P}" width="{(end-x)*P}" height="{P}" fill="{TONES[v[x]]}"/>'
+        x = end
+    on = .02 + y/N*.3
+    b += (f'<g>{row}<animate attributeName="opacity" dur="9s" repeatCount="indefinite" '
+          f'values="0;0;1;1;0" keyTimes="0;{on:.3f};{on+.03:.3f};.95;1"/></g>')
+# pixel grid lines, then the moving scan line
+b += "".join(f'<path d="M{20+i*P} 20v{N*P}M20 {20+i*P}h{N*P}" stroke="#0b130d" stroke-width=".5"/>' for i in range(N+1))
+b += (f'<rect x="20" y="20" width="{N*P}" height="4" fill="#aff5b4" opacity=".7">'
+      f'<animate attributeName="y" dur="3s" repeatCount="indefinite" values="20;{20+N*P-4}"/></rect>')
+
 # name drawn as a contribution graph (5x7 letters, one hex byte per column)
 BIG = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543".split()))
 name = d["name"].upper()[:18]
