@@ -2,7 +2,7 @@ import datetime, textwrap, json, math, os, sys, urllib.request
 from html import escape
 
 USER = os.getenv("GITHUB_REPOSITORY_OWNER", "josiahsmejkal")
-BIO = "Computer Science Engineering student | Python developer"
+BIO = "Computer Science Engineering student | AI developer"
 # paste your full profile links; empty ones are hidden
 SOCIAL = {
     "LinkedIn": "https://www.linkedin.com/in/josiah-smejkal/",
@@ -178,24 +178,24 @@ card("contributions.svg",880,170,"Contributions","last 12 months",b)
 
 links = []
 for i,r in enumerate(d["repos"][:3]):
-    lines = textwrap.wrap(r["description"] or "No description yet", 52, max_lines=2, placeholder="…")
+    lines = textwrap.wrap(r["description"] or "No description yet", 34, max_lines=2, placeholder="…")
     lang = (r["primaryLanguage"] or {}).get("name","")
     dot = {"Python":"#3572A5","TypeScript":"#3178c6","JavaScript":"#f1e05a","HTML":"#e34c26","CSS":"#663399","Dart":"#00B4AB"}.get(lang,"#8b9e90")
-    glow = ''.join(f'<rect x="1.5" y="1.5" width="427" height="137" rx="10" fill="none" stroke="{G[0]}" stroke-width="{sw}" opacity="{o}"/>' for sw,o in ((7,.08),(3,.2),(1,.8)))
+    glow = ''.join(f'<rect x="1.5" y="1.5" width="287" height="137" rx="10" fill="none" stroke="{G[0]}" stroke-width="{sw}" opacity="{o}"/>' for sw,o in ((7,.08),(3,.2),(1,.8)))
     body = glow + "".join(text(20,64+j*18,l,size=12) for j,l in enumerate(lines))
-    body += f'<circle cx="25" cy="116" r="5" fill="{dot}"/>' + text(36,120,lang,size=11) + text(380,120,f'★ {r["stargazerCount"]}',"#8b9e90",11)
-    card(f"project{i}.svg",430,140,r["name"][:28],"",body)
-    links.append(f'<a href="{r["url"]}"><img src="./project{i}.svg" width="100%" alt="{escape(r["name"])}"></a>')
+    body += f'<circle cx="25" cy="116" r="5" fill="{dot}"/>' + text(36,120,lang,size=11) + text(245,120,f'★ {r["stargazerCount"]}',"#8b9e90",11)
+    card(f"project{i}.svg",290,140,r["name"][:24],"",body)
+    links.append(f'<a href="{r["url"]}"><img src="./project{i}.svg" width="32%" alt="{escape(r["name"])}"></a>')
 
 buttons = [("GitHub",f"https://github.com/{USER}")] + [(k,v) for k,v in SOCIAL.items() if v]
 btn = []
 for label,url in buttons:
-    card(f"link-{label}.svg",300,60,label,"",text(265,36,"↗",G[0],20))
-    btn.append(f'<a href="{escape(url if "://" in url or url.startswith("mailto:") else "https://"+url)}"><img src="./link-{label}.svg" width="32%" alt="{label}"></a>')
+    card(f"link-{label}.svg",170,60,label,"",text(145,36,"↗",G[0],20))
+    btn.append(f'<a href="{escape(url if "://" in url or url.startswith("mailto:") else "https://"+url)}"><img src="./link-{label}.svg" width="19%" alt="{label}"></a>')
 
 b = text(20,32,"$ git push origin main",G[0]) + "".join(sq(20+i*14,48,G[max(0,3-i//15)],i*.03) for i in range(60)) + text(20,85,"Everything up-to-date",G[1])
 open("footer.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="105"><style>text{{font-family:monospace}}.p{{opacity:0;animation:in .5s forwards}}@keyframes in{{to{{opacity:1}}}}</style><rect width="880" height="105" rx="10" fill="#0b130d"/>{b}</svg>')
 
 img = lambda f: f'<img src="./{f}.svg" width="100%" alt="{f}">'
-half = '<img src="./stats.svg" width="100%" alt="Stats"> <img src="./languages.svg" width="100%" alt="Languages">'
-open("README.md","w").write("\n\n".join(f'<p align="center">{x}</p>' for x in [img("header"),img("about"),img("tech"),half,img("contributions")," ".join(links)," ".join(btn),img("footer")]))
+half = '<img src="./stats.svg" width="49%" alt="Stats"> <img src="./languages.svg" width="49%" alt="Languages">'
+open("README.md","w").write("\n\n".join(f'<p align="center">{x}</p>' for x in ['<img src="./header.svg" width="100%" alt="header">',img("about"),img("tech"),half,img("contributions")," ".join(links)," ".join(btn),img("footer")]))
