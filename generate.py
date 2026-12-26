@@ -134,13 +134,21 @@ for y in range(24):
     for x in range(24):
         v = px[x,y] if px else 255-int(math.hypot(x-12,y-12)*18)
         b += sq(20+x*8, 20+y*8, (G[::-1]+[G[0]])[max(0,min(3,v//64))], (x+y)*.02, 7)
-name = d["name"].upper()[:22]
-step = min(8, 600//(len(name)*4 or 1))
+# name drawn as a contribution graph (5x7 letters, one hex byte per column)
+BIG = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543".split()))
+name = d["name"].upper()[:18]
+cols = max(1, len(name)*6-1)
+step = min(8, 610//cols)
+lit = set()
 for i,ch in enumerate(name):
-    bits = int(FONT.get(ch,"0"),16)
-    for k in range(15):
-        if bits >> (14-k) & 1:
-            b += sq(240+(i*4+k%3)*step, 60+(k//3)*step, G[0], .5+i*.08, step-1)
+    for c,byte in enumerate(bytes.fromhex(BIG.get(ch,"00"*5))):
+        lit |= {(i*6+c, r) for r in range(7) if byte >> r & 1}
+for c in range(cols):
+    for r in range(7):
+        x, y = 240+c*step, 58+r*step
+        b += f'<rect x="{x}" y="{y}" width="{step-1}" height="{step-1}" rx="1" fill="#152019"/>'
+        if (c,r) in lit: b += sq(x, y, G[(c*3+r*5)%7//5], .3+c*.025, step-1)
+b += text(720,128,"Less","#8b9e90",10) + "".join(f'<rect x="{750+i*11}" y="120" width="9" height="9" fill="{col}"/>' for i,col in enumerate(["#152019"]+G[::-1])) + text(810,128,"More","#8b9e90",10)
 b += text(240,45,f"~/{USER} $ whoami","#8b9e90") + typing(240,145) + text(240,175,d["location"],"#8b9e90") + text(240,200,"@"+USER,G[1])
 card("header.svg",880,232,"","",b)
 
@@ -214,7 +222,7 @@ for i,r in enumerate(d["repos"][:4]):
 buttons = [("GitHub",f"https://github.com/{USER}")] + [(k,v) for k,v in SOCIAL.items() if v]
 btn = []
 for label,url in buttons:
-    card(f"link-{label}.svg",170,60,label,"",text(145,36,"↗",G[0],20))
+    open(f"link-{label}.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="140" height="110" viewBox="0 0 140 110" font-family="monospace" font-weight="bold"><rect x="4" y="4" width="132" height="102" rx="18" fill="#05070a" stroke="#3d444d" stroke-width="2"/><rect x="14" y="14" width="112" height="84" rx="12" fill="#2b3138"/><g><rect x="20" y="16" width="100" height="72" rx="10" fill="#454c55"/><text x="70" y="59" text-anchor="middle" font-size="17" fill="{G[0]}">{label}</text><animateTransform attributeName="transform" type="translate" values="0 0;0 6;0 0;0 0" keyTimes="0;.06;.12;1" dur="5s" begin="{len(btn)}s" repeatCount="indefinite"/></g></svg>')
     btn.append(f'<a href="{escape(url if "://" in url or url.startswith("mailto:") else "https://"+url)}"><img src="./link-{label}.svg" width="19%" alt="{label}"></a>')
 
 b = text(20,32,"$ git push origin main",G[0]) + "".join(sq(20+i*14,48,G[max(0,3-i//15)],i*.03) for i in range(60)) + text(20,85,"Everything up-to-date",G[1])
