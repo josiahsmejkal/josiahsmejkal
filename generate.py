@@ -1,4 +1,4 @@
-import datetime, textwrap, json, math, os, sys, urllib.request
+import base64, datetime, textwrap, json, math, os, sys, urllib.request
 from html import escape
 
 USER = os.getenv("GITHUB_REPOSITORY_OWNER", "josiahsmejkal")
@@ -16,6 +16,7 @@ G = ["#39d353", "#26a641", "#006d32", "#0e4429"]
 
 QUERY = """query($u:String!){user(login:$u){
 name avatarUrl location websiteUrl
+recent:repositories(first:2,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:PUSHED_AT,direction:DESC}){nodes{name pushedAt}}
 pinnedItems(first:4,types:REPOSITORY){nodes{... on Repository{name description url stargazerCount primaryLanguage{name}}}}
 top:repositories(first:4,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:STARGAZERS,direction:DESC}){nodes{name description url stargazerCount primaryLanguage{name}}}
 contributionsCollection{totalCommitContributions totalPullRequestContributions totalIssueContributions
@@ -26,7 +27,7 @@ nodes{stargazerCount primaryLanguage{name}}}}}"""
 def fetch():
     token = os.getenv("GITHUB_TOKEN")
     if "--sample" in sys.argv:
-        return dict(total=363, streak=6, current=6, name="Josiah Smejkal", avatar=None, location="Tamil Nadu, India", site="",
+        return dict(latest=("ecommerce_project","2026-12-26T09:00:00Z"), total=363, streak=6, current=6, name="Josiah Smejkal", avatar=None, location="Tamil Nadu, India", site="",
             weeks=[{"contributionDays":[{"contributionCount":(w*7+i*5)%11//8*(w%5),"weekday":i,"date":str(datetime.date(2025,12,21)+datetime.timedelta(w*7+i))} for i in range(7)]} for w in range(53)],
             repos=[dict(name=n,description=t,url=f"https://github.com/{USER}/{n}",stargazerCount=k,primaryLanguage={"name":l}) for n,t,k,l in
               [("Cardgame.com","",1,"HTML"),("Gemas","Free games",0,"JavaScript"),("ecommerce_project","tryloop project ecommerce website",1,"TypeScript"),("sample-repo","Sample fourth project",0,"Python")]], stats=[40,1,0,7,26], langs=[("TypeScript",57),("HTML",24),("CSS",11),("JavaScript",8)])
@@ -53,7 +54,8 @@ def fetch():
     for x in reversed(days):
         if not x["contributionCount"]: break
         current += 1
-    return dict(current=current, name=u["name"] or USER, avatar=u["avatarUrl"], location=u["location"] or "",
+    latest = next((n for n in u["recent"]["nodes"] if n["name"].lower() != USER.lower()), None)
+    return dict(latest=(latest["name"], latest["pushedAt"]) if latest else None, current=current, name=u["name"] or USER, avatar=u["avatarUrl"], location=u["location"] or "",
         site=u["websiteUrl"] or "", weeks=c["contributionCalendar"]["weeks"],
         repos=u["pinnedItems"]["nodes"] or u["top"]["nodes"], total=c["contributionCalendar"]["totalContributions"], streak=best, langs=langs,
         stats=[c["totalCommitContributions"], c["totalPullRequestContributions"], c["totalIssueContributions"],
@@ -77,8 +79,12 @@ def card(name,w,h,title,sub,body):
 d = fetch()
 rows = [("e4c13bf", BIO), ("5f3a826", "Writing " + ", ".join(k for k,_ in d["langs"][:3])),
         ("1124ab3", f'{d["total"]} contributions in the last year'), ("5765ef5", f'Longest streak: {d["streak"]} days')]
-b = '<rect x="20" y="50" width="840" height="180" rx="6" fill="none" stroke="#1d2b21"/>' + text(36,76,"$ git log --graph --oneline --decorate","#8b9e90")
-b += '<rect x="44" y="108" width="2" height="105" fill="#26a641"/>'
+if d["latest"]:
+    repo, when = d["latest"]
+    day = datetime.datetime.fromisoformat(when.replace("Z","+00:00")).astimezone(datetime.timezone(datetime.timedelta(hours=5,minutes=30)))
+    rows.insert(1, ("9b7d2e4", f"Latest push: {repo[:36]} on {day:%d %b %Y, %I:%M %p} IST"))
+b = '<rect x="20" y="50" width="840" height="215" rx="6" fill="none" stroke="#1d2b21"/>' + text(36,76,"$ git log --graph --oneline --decorate","#8b9e90")
+b += '<rect x="44" y="108" width="2" height="140" fill="#26a641"/>'
 for i,(h,msg) in enumerate(rows):
     y = 108 + i*35
     g = sq(39,y-10,G[0 if i==0 else 1],i*.4) + text(66,y,h,"#26a641")
@@ -86,7 +92,7 @@ for i,(h,msg) in enumerate(rows):
     if i == 0:
         g += text(x,y,"(HEAD -> main)",G[0],extra='font-weight="bold"'); x += 122
     b += f'<g class="f" style="animation-delay:{i*.4}s">{g}{text(x,y,msg)}</g>'
-card("about.svg",880,250,"About","git log --graph",b)
+card("about.svg",880,285,"About","git log --graph",b)
 
 b = ""
 top = math.log1p(max(d["stats"]) or 1)
@@ -143,26 +149,54 @@ lit = set()
 for i,ch in enumerate(name):
     for c,byte in enumerate(bytes.fromhex(BIG.get(ch,"00"*5))):
         lit |= {(i*6+c, r) for r in range(7) if byte >> r & 1}
+# decode effect: noise that settles into the name, left to right, then repeats
+import random
+rnd = random.Random(7)
+SHADES = ["#152019"] + G[::-1]
 for c in range(cols):
     for r in range(7):
         x, y = 240+c*step, 58+r*step
-        b += f'<rect x="{x}" y="{y}" width="{step-1}" height="{step-1}" rx="1" fill="#152019"/>'
-        if (c,r) in lit: b += sq(x, y, G[(c*3+r*5)%7//5], .3+c*.025, step-1)
+        final = G[(c*3+r*5)%7//5] if (c,r) in lit else SHADES[0]
+        done = .08 + c/cols*.5
+        times, values = [0], [rnd.choice(SHADES)]
+        t = .025
+        while t < done:
+            times.append(t); values.append(rnd.choice(SHADES)); t += .025
+        times.append(done); values.append(final)
+        b += (f'<rect x="{x}" y="{y}" width="{step-1}" height="{step-1}" rx="2" fill="{final}">'
+              f'<animate attributeName="fill" dur="8s" repeatCount="indefinite" calcMode="discrete" '
+              f'values="{";".join(values)}" keyTimes="{";".join(f"{k:.3f}" for k in times)}"/></rect>')
 b += text(720,128,"Less","#8b9e90",10) + "".join(f'<rect x="{750+i*11}" y="120" width="9" height="9" fill="{col}"/>' for i,col in enumerate(["#152019"]+G[::-1])) + text(810,128,"More","#8b9e90",10)
 b += text(240,45,f"~/{USER} $ whoami","#8b9e90") + typing(240,145) + text(240,175,d["location"],"#8b9e90") + text(240,200,"@"+USER,G[1])
 card("header.svg",880,232,"","",b)
 
 # tech stack: two rows scrolling in opposite directions
 DOTS = {"Python":"#4b8bbe","TypeScript":"#3178c6","PyTorch":"#ee4c2c","Flutter":"#54c5f8","HTML":"#e34c26","CSS":"#8a5cf6","Linux":"#e3b341","Git":"#f05033"}
+# official logos from the Devicon library, embedded so GitHub can show them
+ICONS = {"Python":"python","TypeScript":"typescript","PyTorch":"pytorch","Flutter":"flutter","HTML":"html5","CSS":"css3","Linux":"linux","Git":"git",
+         "JavaScript":"javascript","React":"react","Node.js":"nodejs","Docker":"docker","Firebase":"firebase","Dart":"dart"}
+logos = {}
+for t in TECH:
+    if t in ICONS:
+        try:
+            url = f"https://raw.githubusercontent.com/devicons/devicon/v2.16.0/icons/{ICONS[t]}/{ICONS[t]}-original.svg"
+            logos[t] = "data:image/svg+xml;base64," + base64.b64encode(urllib.request.urlopen(url,timeout=30).read()).decode()
+        except Exception as err:
+            print("no logo for", t, err)
+def mark(t, x, y):
+    if t in logos:
+        return f'<circle cx="{x}" cy="{y}" r="17" fill="#e6edf3"/><use href="#logo-{ICONS[t]}" x="{x-12}" y="{y-12}"/>'
+    return f'<circle cx="{x}" cy="{y}" r="6" fill="{DOTS.get(t,G[0])}"/>'
+
 def row(items, y, left, rid):
     W = 190
     items = items * (1 + 880 // (len(items)*W or 1))
     loop = len(items)*W
-    chips = "".join(f'<rect x="{i*W}" y="{y}" width="176" height="44" rx="22" fill="#111d15" stroke="{G[1]}"/><circle cx="{i*W+30}" cy="{y+22}" r="6" fill="{DOTS.get(t,G[0])}"/>{text(i*W+48,y+27,t,size=15)}' for i,t in enumerate(items*2))
+    chips = "".join(f'<rect x="{i*W}" y="{y}" width="176" height="44" rx="22" fill="#111d15" stroke="{G[1]}"/>{mark(t,i*W+26,y+22)}{text(i*W+52,y+27,t,size=15)}' for i,t in enumerate(items*2))
     a, z = (0,-loop) if left else (-loop,0)
     return f'<clipPath id="{rid}"><rect x="20" y="{y-2}" width="840" height="48"/></clipPath><g clip-path="url(#{rid})"><g>{chips}<animateTransform attributeName="transform" type="translate" from="{a} 0" to="{z} 0" dur="{loop//45}s" repeatCount="indefinite"/></g></g>'
 half = (len(TECH)+1)//2
-card("tech.svg",880,170,"Tech stack","tools I build with",row(TECH[:half],52,True,"r1")+row(TECH[half:] or TECH,108,False,"r2"))
+card("tech.svg",880,170,"Tech stack","tools I build with","<defs>"+"".join(f'<image id="logo-{ICONS[t]}" href="{u}" width="24" height="24"/>' for t,u in logos.items())+"</defs>"+row(TECH[:half],52,True,"r1")+row(TECH[half:] or TECH,108,False,"r2"))
 
 # contributions
 b, last, food = "", "", {}
