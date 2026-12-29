@@ -292,17 +292,23 @@ for label,url in buttons:
 b = text(20,32,"$ git push origin main",G[0]) + "".join(sq(20+i*14,48,G[max(0,3-i//15)],i*.03) for i in range(60)) + text(20,85,"Everything up-to-date",G[1])
 open("footer.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" width="880" height="105"><style>text{{font-family:monospace}}.p{{opacity:0;animation:in 9s infinite both}}@keyframes in{{0%{{opacity:0}}8%,92%{{opacity:1}}100%{{opacity:.15}}}}</style><rect width="880" height="105" rx="10" fill="#0b130d"/>{b}</svg>')
 
+
 img = lambda f: f'<img src="./{f}.svg" width="100%" alt="{f}">'
-half = '<img src="./stats.svg" width="49%" alt="Stats"> <img src="./languages.svg" width="49%" alt="Languages">'
-# Keep the GitPulse badge in the generated README. This file is rewritten
-# on every scheduled run, so the badge must be part of the generator itself.
+
+half = (
+    '<img src="./stats.svg" width="49%" alt="Stats"> '
+    '<img src="./languages.svg" width="49%" alt="Languages">'
+)
+
 GITPULSE_BADGE = (
-    f'[![GitPulse](https://gitpluse.vercel.app/api/badge/{USER})]'
-    f'(https://gitpluse.vercel.app/u/{USER})'
+    f'<a href="https://gitpluse.vercel.app/u/{USER}">'
+    f'<img src="https://gitpluse.vercel.app/api/badge/{USER}" '
+    f'alt="GitPulse Badge">'
+    '</a>'
 )
 
 sections = [
-    '<img src="./header.svg" width="100%" alt="header">',
+    img("header"),
     img("about"),
     img("tech"),
     half,
@@ -313,6 +319,11 @@ sections = [
     GITPULSE_BADGE,
     img("footer"),
 ]
-open("README.md", "w", encoding="utf-8").write(
-    "\\n\\n".join(f'<p align="center">{x}</p>' for x in sections)
+
+readme_content = "\n\n".join(
+    '<p align="center">\n' + section + '\n</p>'
+    for section in sections
 )
+
+with open("README.md", "w", encoding="utf-8", newline="\n") as file:
+    file.write(readme_content + "\n")
