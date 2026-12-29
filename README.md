@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+<a href="https://gitpluse.vercel.app/u/josiahsmejkal"><img src="https://gitpluse.vercel.app/api/badge/josiahsmejkal" alt="GitPulse Badge"></a>
+</p>
+
+<p align="center">
 <img src="./about.svg" width="100%" alt="about">
 </p>
 
@@ -30,9 +34,7 @@
 <a href="https://github.com/josiahsmejkal"><img src="./link-GitHub.svg" width="19%" alt="GitHub"></a> <a href="https://www.linkedin.com/in/josiah-smejkal/"><img src="./link-LinkedIn.svg" width="19%" alt="LinkedIn"></a> <a href="https://josiahsmejkal.in"><img src="./link-Website.svg" width="19%" alt="Website"></a> <a href="https://www.instagram.com/x.smejkal/"><img src="./link-Instagram.svg" width="19%" alt="Instagram"></a> <a href="mailto:josiahsmejkal@gmail.com"><img src="./link-Email.svg" width="19%" alt="Email"></a>
 </p>
 
-<p align="center">
-<a href="https://gitpluse.vercel.app/u/josiahsmejkal"><img src="https://gitpluse.vercel.app/api/badge/josiahsmejkal" alt="GitPulse Badge"></a>
-</p>
+
 
 <p align="center">
 <img src="./footer.svg" width="100%" alt="footer">
