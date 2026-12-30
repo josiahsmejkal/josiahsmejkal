@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/josiahsmejkal/Ethical-Hacking-Tools"><img src="./project0.svg" width="49%" alt="Ethical-Hacking-Tools"></a> <a href="https://github.com/josiahsmejkal/QRCloud"><img src="./project1.svg" width="49%" alt="QRCloud"></a> <a href="https://github.com/josiahsmejkal/NovaOS"><img src="./project2.svg" width="49%" alt="NovaOS"></a> <a href="https://github.com/josiahsmejkal/gitpluse"><img src="./project3.svg" width="49%" alt="gitpluse"></a>
+<a href="https://github.com/josiahsmejkal/gitpluse"><img src="./project0.svg" width="49%" alt="gitpluse"></a> <a href="https://github.com/josiahsmejkal/NovaOS"><img src="./project1.svg" width="49%" alt="NovaOS"></a> <a href="https://github.com/josiahsmejkal/Ethical-Hacking-Tools"><img src="./project2.svg" width="49%" alt="Ethical-Hacking-Tools"></a> <a href="https://github.com/josiahsmejkal/QRCloud"><img src="./project3.svg" width="49%" alt="QRCloud"></a>
 </p>
 
 <p align="center">
@@ -37,9 +37,3 @@
 <p align="center">
 <img src="./footer.svg" width="100%" alt="footer">
 </p>
-
-<!-- GITPULSE:START -->
-
-[![GitPulse Streak](https://gitpluse.vercel.app/api/streak-badge/josiahsmejkal)](https://gitpluse.vercel.app/u/josiahsmejkal)
-
-<!-- GITPULSE:END -->
