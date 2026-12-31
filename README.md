@@ -37,9 +37,3 @@
 <p align="center">
 <img src="./footer.svg" width="100%" alt="footer">
 </p>
-
-<!-- GITPULSE:START -->
-
-[![GitPulse Streak](https://gitpluse.vercel.app/api/streak-badge/josiahsmejkal)](https://gitpluse.vercel.app/u/josiahsmejkal)
-
-<!-- GITPULSE:END -->
